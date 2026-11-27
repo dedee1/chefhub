@@ -1,9 +1,9 @@
 import 'package:chefhub/modelos/receita.dart';
 import 'package:chefhub/telas/detalhes_receita.dart';
+import 'package:chefhub/widgets/botao_favorito.dart';
 import 'package:flutter/material.dart';
 
-// Cartão reutilizado na tela inicial, nos resultados da pesquisa
-// e na lista por categoria. Ao tocar, abre os detalhes da receita.
+// Cartão reutilizado em todas as listas. Ao tocar, abre os detalhes.
 class CartaoReceita extends StatelessWidget {
   const CartaoReceita({super.key, required this.receita});
 
@@ -11,15 +11,20 @@ class CartaoReceita extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final informacoes = [
+      if (receita.cozinha != null) receita.cozinha!,
+      if (receita.tempoTotal != null) '${receita.tempoTotal} min',
+    ];
+
     return Card(
       color: Colors.orange.shade100,
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        leading: const Icon(Icons.restaurant),
+        leading: _Miniatura(url: receita.imagem),
         title: Text(receita.nome),
-        subtitle: Text('${receita.categoria} • ${receita.tempoPreparo}'),
-        trailing: const Icon(Icons.chevron_right),
-        // Navegação: abre a tela de detalhes passando a receita escolhida
+        subtitle: Text(informacoes.join(' • ')),
+        trailing: BotaoFavorito(receita: receita),
+        // Navegação: abre os detalhes passando o objeto completo
         onTap: () {
           Navigator.push(
             context,
@@ -28,6 +33,30 @@ class CartaoReceita extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _Miniatura extends StatelessWidget {
+  const _Miniatura({required this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    const icone = Icon(Icons.restaurant, size: 40);
+    if (url == null) return icone;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Image.network(
+        url!,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        // Se a imagem não carregar (sem internet etc.), mostra o ícone
+        errorBuilder: (context, erro, pilha) => icone,
       ),
     );
   }

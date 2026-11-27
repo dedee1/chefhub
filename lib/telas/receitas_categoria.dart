@@ -1,17 +1,32 @@
-import 'package:chefhub/dados/receitas_exemplo.dart';
+import 'package:chefhub/modelos/categoria.dart';
 import 'package:chefhub/modelos/receita.dart';
-import 'package:chefhub/widgets/cartao_receita.dart';
+import 'package:chefhub/servicos/api_receitas.dart';
+import 'package:chefhub/widgets/lista_receitas_futura.dart';
 import 'package:flutter/material.dart';
 
-class ReceitasCategoria extends StatelessWidget {
+class ReceitasCategoria extends StatefulWidget {
   const ReceitasCategoria({super.key, required this.categoria});
 
   // Categoria escolhida na tela inicial
   final Categoria categoria;
 
   @override
+  State<ReceitasCategoria> createState() => _ReceitasCategoriaState();
+}
+
+class _ReceitasCategoriaState extends State<ReceitasCategoria> {
+  // Consulta remota disparada uma única vez, ao abrir a tela
+  late Future<List<Receita>> _receitas;
+
+  @override
+  void initState() {
+    super.initState();
+    _receitas = apiReceitas.porTipoDeRefeicao(widget.categoria.tipoApi);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final lista = receitasDaCategoria(categoria);
+    final categoria = widget.categoria;
 
     return Scaffold(
       appBar: AppBar(
@@ -37,16 +52,16 @@ class ReceitasCategoria extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Expanded(
-              child: lista.isEmpty
-                  ? const Center(
-                      child: Text('Ainda não há receitas nesta categoria.'),
-                    )
-                  : ListView(
-                      children: [
-                        for (final receita in lista)
-                          CartaoReceita(receita: receita),
-                      ],
-                    ),
+              child: ListaReceitasFutura(
+                futuro: _receitas,
+                mensagemVazia: 'Ainda não há receitas nesta categoria.',
+                aoTentarNovamente: () {
+                  setState(() {
+                    _receitas =
+                        apiReceitas.porTipoDeRefeicao(categoria.tipoApi);
+                  });
+                },
+              ),
             ),
           ],
         ),

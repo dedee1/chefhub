@@ -1,17 +1,30 @@
-import 'package:chefhub/dados/receitas_exemplo.dart';
-import 'package:chefhub/widgets/cartao_receita.dart';
+import 'package:chefhub/modelos/receita.dart';
+import 'package:chefhub/servicos/api_receitas.dart';
+import 'package:chefhub/widgets/lista_receitas_futura.dart';
 import 'package:flutter/material.dart';
 
-class ResultadosPesquisa extends StatelessWidget {
+class ResultadosPesquisa extends StatefulWidget {
   const ResultadosPesquisa({super.key, required this.termo});
 
   // Texto digitado na tela inicial
   final String termo;
 
   @override
-  Widget build(BuildContext context) {
-    final resultados = pesquisarReceitas(termo);
+  State<ResultadosPesquisa> createState() => _ResultadosPesquisaState();
+}
 
+class _ResultadosPesquisaState extends State<ResultadosPesquisa> {
+  // Pesquisa remota disparada uma única vez, ao abrir a tela
+  late Future<List<Receita>> _resultados;
+
+  @override
+  void initState() {
+    super.initState();
+    _resultados = apiReceitas.pesquisar(widget.termo);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Resultados da pesquisa'),
@@ -22,50 +35,24 @@ class ResultadosPesquisa extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Você pesquisou por: "$termo"',
+              'Você pesquisou por: "${widget.termo}"',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 5),
-            Text('${resultados.length} receita(s) encontrada(s)'),
             const SizedBox(height: 20),
             Expanded(
-              child: resultados.isEmpty
-                  ? const _NenhumResultado()
-                  : ListView(
-                      children: [
-                        for (final receita in resultados)
-                          CartaoReceita(receita: receita),
-                      ],
-                    ),
+              child: ListaReceitasFutura(
+                futuro: _resultados,
+                mensagemVazia:
+                    'Nenhuma receita encontrada para "${widget.termo}".',
+                aoTentarNovamente: () {
+                  setState(() {
+                    _resultados = apiReceitas.pesquisar(widget.termo);
+                  });
+                },
+              ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _NenhumResultado extends StatelessWidget {
-  const _NenhumResultado();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.search_off, size: 60, color: Colors.grey),
-          const SizedBox(height: 10),
-          const Text('Nenhuma receita encontrada.'),
-          const SizedBox(height: 20),
-          // Navegação: volta para a tela inicial para pesquisar de novo
-          OutlinedButton(
-            child: const Text('Nova pesquisa'),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),
-        ],
       ),
     );
   }
